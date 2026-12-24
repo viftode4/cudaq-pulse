@@ -13,6 +13,16 @@ release's `## [X.Y.Z] - Unreleased`, in the pull request that makes it.
 
 ### Added
 
+- **Three tutorials: composed control hardware, loops of many rounds, and
+  coupling lines on a controller.** "Compose Your Control Hardware from
+  Parts" derives a control system from `pulse.electronics` parts and compiles
+  a feedback round against it; "Many Rounds: Kept Loops, a Stated Period and
+  an Early Exit" reads `timing.loops`, holds a loop with `pulse.round_period`
+  and compiles a `break` with `loop_exit="run_out"`; "Coupling Lines on Your
+  Controller" states a `CouplingLine`'s limits in volts and reads what a
+  backend gets. Each has a tab for each target it runs on. The hardware
+  composition guide shows what its code prints, and the neutral-atom target
+  page says that `pulse.simulate` keeps atoms at their starting sites.
 - **`python -m cudaq_pulse --quantum-system` takes a system file.** The path
   of a file `QuantumSystem.load` reads, as in `--quantum-system my_qpu.json`,
   runs the script on that system, its layout, calibration and control system
@@ -2333,6 +2343,21 @@ release's `## [X.Y.Z] - Unreleased`, in the pull request that makes it.
 
 ### Changed
 
+- **`pulse.load` of the module of one call says why it takes no qudits.**
+  That module allocates its own qudits with `pulse.qudit_alloc`, and
+  loading it with `qudits=` said only "takes 0 qudit(s), and 2 were
+  given". It now says the function allocates its own qudits and to load
+  `program.generic.mlir()`, whose function takes them as arguments. A
+  count that does not match reads "takes 2 qudits, and 1 was given"
+  (#1174).
+- **`pulse.simulate` refuses an array, list or tuple for an `int` parameter
+  with `InvalidTypeError` naming the parameter.** Before, passing an array
+  or list to an `int` parameter (such as `idle_cycles: int`) bypassed sweep
+  detection and failed later during tracing (for example,
+  `wait duration must be an integer number of clock cycles`). It now fails
+  before tracing and suggests sweeping a `float` parameter in nanoseconds or
+  calling `simulate` once per value. A single `int` continues to work, as
+  does an array passed to an unannotated parameter (#1160).
 - **A refused `Link(slots=...)` says what `slots` is, not that it is
   "at least 1".** The one sentence for every refused value was false for
   1.5 and 2.0. It now reads "Link.slots is how many requests the link holds
@@ -3711,10 +3736,11 @@ release's `## [X.Y.Z] - Unreleased`, in the pull request that makes it.
   address space so that only the stack a parse reaches is used, and the
   module is then measured without recursion: regions nested deeper than
   256, or attributes, types or locations nested deeper than 1,024 levels,
-  are refused with `CompilationError`. Bytecode, which MLIR reads without
-  recursion, is measured before it is verified: the verifier's dominance
-  check cost the square of the depth, 12 s at 20,000 levels, and the
-  refusal now takes no time at any depth. A refused module is taken apart
+  are refused with `CompilationError`, nesting built of aliases
+  (`#a1 = [#a0]`) included. Bytecode is parsed on such a stack too, since
+  it holds some attributes as their text, and is measured before it is
+  verified: the verifier's dominance check cost the square of the depth,
+  12 s at 20,000 levels, and the refusal now takes no time at any depth. A refused module is taken apart
   without recursion. Modules within the bounds load as before.
 
 - **A kept loop no longer uses a value a round took away.** A name
@@ -3872,6 +3898,9 @@ release's `## [X.Y.Z] - Unreleased`, in the pull request that makes it.
   a kernel whose `@pulse.classical(link="estimatr")` names no link of the
   control system now asks "did you mean 'estimator'?" and lists the links.
   A name close to none keeps its message (#1170).
+- `pulse.simulate` reports the first non-finite sweep value with its
+  parameter and member index before lowering the sweep. The error names
+  the kernel when given one, including for a scalar infinity.
 - **A loop around a kept loop of requests leaves its rounds out under
   every policy.** Where a round's requests outnumber the link's slots,
   as 7 requests a round on 3 slots do, the requests wait for the slots in
